@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Payment IDs are escaped in the request URL
 - Documentation: amounts are in currency units, not cents
 
+### Security
+- Require axios 1.22.0 or later, which fixes known vulnerabilities in earlier versions
+
 ## [0.1.5] - 2025-12-16
 
 ### Added
