@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-30
+
+### Added
+- `APIError.retryAfter`: seconds to wait, from the `Retry-After` header
+- `PaymentCustomer` type, with the `name` returned by the API
+- Requests identify the SDK and its version in the `User-Agent` header
+
+### Changed
+- **BREAKING (types):** `transactionId`, `callbackUrl`, `cancelUrl` and `successUrl` are required in `PaymentSessionRequest`, as the API already required them
+- **BREAKING (types):** response fields the API can return as `null` are typed as such, and `status` accepts other gateway codes
+- An unknown `environment` throws a clear error
+
+### Fixed
+- Errors returned as a list show the API's message and the field at fault instead of "Request failed with status code 400"
+- Payment IDs are escaped in the request URL
+- Documentation: amounts are in currency units, not cents
+
 ## [0.1.5] - 2025-12-16
 
 ### Added
