@@ -68,6 +68,10 @@ describe('PaymentGatewayClient', () => {
           email: 'test@example.com',
           name: 'Test User',
         },
+        callbackUrl: 'https://example.com/callback',
+        cancelUrl: 'https://example.com/cancel',
+        successUrl: 'https://example.com/success',
+        transactionId: 'order_1234',
       };
 
       const rawBody = JSON.stringify(payload);
@@ -81,8 +85,10 @@ describe('PaymentGatewayClient', () => {
         amount: 5000,
         currency: 'USD',
         checkoutUrl: 'https://checkout.rdcard.net/sessions/123',
-        customer: payload.customer,
+        customer: { email: 'test@example.com', name: 'Test User', phone: null },
         createdAt: '2025-11-15T10:00:00Z',
+        description: null,
+        serviceId: null,
       };
 
       nock('https://sandbox.checkout.rdcard.net')
@@ -107,6 +113,10 @@ describe('PaymentGatewayClient', () => {
           email: 'test@example.com',
           name: 'Test User',
         },
+        callbackUrl: 'https://example.com/callback',
+        cancelUrl: 'https://example.com/cancel',
+        successUrl: 'https://example.com/success',
+        transactionId: 'order_1234',
       };
 
       const mockResponse: PaymentSessionResponse = {
@@ -114,8 +124,10 @@ describe('PaymentGatewayClient', () => {
         amount: 5000,
         currency: 'USD',
         checkoutUrl: 'https://checkout.rdcard.net/sessions/123',
-        customer: payload.customer,
+        customer: { email: 'test@example.com', name: 'Test User', phone: null },
         createdAt: '2025-11-15T10:00:00Z',
+        description: null,
+        serviceId: null,
       };
 
       nock('https://sandbox.checkout.rdcard.net')
@@ -136,6 +148,10 @@ describe('PaymentGatewayClient', () => {
           email: 'test@example.com',
           name: 'Test User',
         },
+        callbackUrl: 'https://example.com/callback',
+        cancelUrl: 'https://example.com/cancel',
+        successUrl: 'https://example.com/success',
+        transactionId: 'order_1234',
       };
 
       await expect(client.createSession(payload)).rejects.toThrow(
@@ -181,6 +197,7 @@ describe('PaymentGatewayClient', () => {
           phone: '+1234567890',
         },
         createdAt: '2025-11-14T10:30:00Z',
+        serviceId: null,
       };
 
       nock('https://sandbox.checkout.rdcard.net')
@@ -206,6 +223,9 @@ describe('PaymentGatewayClient', () => {
         serviceId: 'SV123',
         description: 'Premium subscription payment',
         transactionId: 'txn_567890',
+        callbackUrl: 'https://example.com/callback',
+        cancelUrl: 'https://example.com/cancel',
+        successUrl: 'https://example.com/success',
       };
 
       const mockResponse: PaymentSessionResponse = {
@@ -218,6 +238,7 @@ describe('PaymentGatewayClient', () => {
         customer: {
           email: 'jane@example.com',
           name: 'Jane Smith',
+          phone: null,
         },
         createdAt: '2025-12-16T15:30:00Z',
       };
@@ -242,6 +263,10 @@ describe('PaymentGatewayClient', () => {
           email: 'test@example.com',
           name: 'Test User',
         },
+        callbackUrl: 'https://example.com/callback',
+        cancelUrl: 'https://example.com/cancel',
+        successUrl: 'https://example.com/success',
+        transactionId: 'order_1234',
       };
 
       nock('https://sandbox.checkout.rdcard.net')
@@ -275,6 +300,10 @@ describe('PaymentGatewayClient', () => {
           email: 'test@example.com',
           name: 'Test User',
         },
+        callbackUrl: 'https://example.com/callback',
+        cancelUrl: 'https://example.com/cancel',
+        successUrl: 'https://example.com/success',
+        transactionId: 'order_1234',
       };
 
       nock('https://sandbox.checkout.rdcard.net')
@@ -303,6 +332,10 @@ describe('PaymentGatewayClient', () => {
           email: 'test@example.com',
           name: 'Test User',
         },
+        callbackUrl: 'https://example.com/callback',
+        cancelUrl: 'https://example.com/cancel',
+        successUrl: 'https://example.com/success',
+        transactionId: 'order_1234',
       };
 
       nock('https://sandbox.checkout.rdcard.net')
@@ -324,6 +357,10 @@ describe('PaymentGatewayClient', () => {
           email: 'test@example.com',
           name: 'Test User',
         },
+        callbackUrl: 'https://example.com/callback',
+        cancelUrl: 'https://example.com/cancel',
+        successUrl: 'https://example.com/success',
+        transactionId: 'order_1234',
       };
 
       nock('https://sandbox.checkout.rdcard.net')
@@ -343,6 +380,10 @@ describe('PaymentGatewayClient', () => {
           email: 'test@example.com',
           name: 'Test User',
         },
+        callbackUrl: 'https://example.com/callback',
+        cancelUrl: 'https://example.com/cancel',
+        successUrl: 'https://example.com/success',
+        transactionId: 'order_1234',
       };
 
       const mockResponse: PaymentSessionResponse = {
@@ -350,8 +391,10 @@ describe('PaymentGatewayClient', () => {
         amount: 5000,
         currency: 'USD',
         checkoutUrl: 'https://checkout.rdcard.net/sessions/123',
-        customer: payload.customer,
+        customer: { email: 'test@example.com', name: 'Test User', phone: null },
         createdAt: '2025-11-15T10:00:00Z',
+        description: null,
+        serviceId: null,
       };
 
       nock('https://checkout.rdcard.net')
@@ -386,6 +429,7 @@ describe('PaymentGatewayClient', () => {
         customer: {
           email: 'john@example.com',
           phone: '+1234567890',
+          name: 'Test User',
         },
         createdAt: '2025-11-15T10:00:00Z',
         expired: false,
@@ -402,6 +446,7 @@ describe('PaymentGatewayClient', () => {
           },
         ],
         status: 'S',
+        serviceId: null,
       };
 
       nock('https://sandbox.checkout.rdcard.net')
@@ -430,11 +475,13 @@ describe('PaymentGatewayClient', () => {
         customer: {
           email: 'test@example.com',
           phone: null,
+          name: 'Test User',
         },
         createdAt: '2025-11-15T10:00:00Z',
         expired: false,
         services: [],
         status: 'P',
+        serviceId: null,
       };
 
       nock('https://sandbox.checkout.rdcard.net')
@@ -465,11 +512,13 @@ describe('PaymentGatewayClient', () => {
         customer: {
           email: 'john@example.com',
           phone: '+1234567890',
+          name: 'Test User',
         },
         createdAt: '2025-11-15T10:00:00Z',
         expired: false,
         services: [],
         status: 'P',
+        serviceId: null,
       };
 
       nock('https://sandbox.checkout.rdcard.net')
@@ -495,6 +544,7 @@ describe('PaymentGatewayClient', () => {
         customer: {
           email: 'john@example.com',
           phone: '+1234567890',
+          name: 'Test User',
         },
         createdAt: '2025-11-15T10:00:00Z',
         expired: false,
@@ -511,6 +561,7 @@ describe('PaymentGatewayClient', () => {
           },
         ],
         status: 'S',
+        serviceId: null,
       };
 
       nock('https://sandbox.checkout.rdcard.net')
@@ -538,6 +589,7 @@ describe('PaymentGatewayClient', () => {
         customer: {
           email: 'jane@example.com',
           phone: null,
+          name: 'Test User',
         },
         createdAt: '2025-12-16T15:30:00Z',
         expired: false,
@@ -568,11 +620,13 @@ describe('PaymentGatewayClient', () => {
         customer: {
           email: 'john@example.com',
           phone: null,
+          name: 'Test User',
         },
         createdAt: '2025-11-15T10:00:00Z',
         expired: true,
         services: [],
         status: 'C',
+        serviceId: null,
       };
 
       nock('https://sandbox.checkout.rdcard.net')
@@ -668,11 +722,13 @@ describe('PaymentGatewayClient', () => {
         customer: {
           email: 'test@example.com',
           phone: null,
+          name: 'Test User',
         },
         createdAt: '2025-11-15T10:00:00Z',
         expired: false,
         services: [],
         status: 'S',
+        serviceId: null,
       };
 
       nock('https://checkout.rdcard.net')
