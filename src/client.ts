@@ -3,7 +3,10 @@ import * as crypto from 'crypto';
 import { APIError, errorMessage } from './errors';
 import {
   ClientConfig,
+  DirectSessionRequest,
+  DirectSessionResponse,
   Environment,
+  MobileMoneyProvider,
   PaymentSessionRequest,
   PaymentSessionResponse,
   RetrievePaymentResponse,
@@ -18,6 +21,10 @@ const BASE_URLS: Record<Environment, string> = {
   live: 'https://checkout.rdcard.net/api/v1',
 };
 
+const DEFAULT_TIMEOUT_MS = 15000;
+// A direct session makes several gateway calls before it answers
+const DIRECT_TIMEOUT_MS = 60000;
+
 class HmacSha256Signer implements Signer {
   constructor(private readonly secret: string) { }
   sign(body: string): string {
@@ -29,6 +36,7 @@ export class PaymentGatewayClient {
   private readonly http: AxiosInstance;
   private readonly apiKey: string;
   private readonly signer?: Signer;
+  private readonly directTimeoutMs: number;
 
   constructor(config: ClientConfig) {
     const environment: Environment = config.environment ?? 'sandbox';
@@ -40,9 +48,11 @@ export class PaymentGatewayClient {
     this.apiKey = config.apiKey;
     this.signer = config.signer ?? (config.apiSecret ? new HmacSha256Signer(config.apiSecret) : undefined);
 
+    this.directTimeoutMs = config.timeoutMs ?? DIRECT_TIMEOUT_MS;
+
     this.http = axios.create({
       baseURL,
-      timeout: config.timeoutMs ?? 15000,
+      timeout: config.timeoutMs ?? DEFAULT_TIMEOUT_MS,
       headers: {
         'Content-Type': 'application/json',
         'User-Agent': `acoriss-payment-gateway-node/${version}`,
@@ -52,14 +62,23 @@ export class PaymentGatewayClient {
 
   /**
    * Creates a payment session.
+   * With `mode: 'direct'`, the mobile money prompt is sent to the customer's phone and there is no checkout page.
    * X-SIGNATURE is HMAC-SHA256(request body, apiSecret), or comes from the custom signer.
    */
-  async createSession(payload: PaymentSessionRequest, opts?: { signatureOverride?: string }): Promise<PaymentSessionResponse> {
+  async createSession(payload: DirectSessionRequest, opts?: { signatureOverride?: string }): Promise<DirectSessionResponse>;
+  async createSession(payload: PaymentSessionRequest, opts?: { signatureOverride?: string }): Promise<PaymentSessionResponse>;
+  async createSession(
+    payload: PaymentSessionRequest | DirectSessionRequest,
+    opts?: { signatureOverride?: string }
+  ): Promise<PaymentSessionResponse | DirectSessionResponse> {
     const rawBody = JSON.stringify(payload);
     const headers = this.authHeaders(rawBody, opts?.signatureOverride);
 
     try {
-      const res = await this.http.post<PaymentSessionResponse>('/sessions', rawBody, { headers });
+      const res = await this.http.post<PaymentSessionResponse | DirectSessionResponse>('/sessions', rawBody, {
+        headers,
+        ...(payload.mode === 'direct' && { timeout: this.directTimeoutMs }),
+      });
       return res.data;
     } catch (err) {
       throw toAPIError(err);
@@ -75,6 +94,21 @@ export class PaymentGatewayClient {
 
     try {
       const res = await this.http.get<RetrievePaymentResponse>(`/sessions/${encodeURIComponent(paymentId)}`, { headers });
+      return res.data;
+    } catch (err) {
+      throw toAPIError(err);
+    }
+  }
+
+  /**
+   * Lists the mobile money operators available now, to let the customer pick one for a direct session.
+   * X-SIGNATURE is HMAC-SHA256("providers", apiSecret), or comes from the custom signer.
+   */
+  async getProviders(opts?: { signatureOverride?: string }): Promise<MobileMoneyProvider[]> {
+    const headers = this.authHeaders('providers', opts?.signatureOverride);
+
+    try {
+      const res = await this.http.get<MobileMoneyProvider[]>('/providers', { headers });
       return res.data;
     } catch (err) {
       throw toAPIError(err);
