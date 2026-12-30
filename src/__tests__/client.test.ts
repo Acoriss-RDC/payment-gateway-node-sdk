@@ -43,6 +43,12 @@ describe('PaymentGatewayClient', () => {
       expect(client).toBeInstanceOf(PaymentGatewayClient);
     });
 
+    it('should reject an unknown environment', () => {
+      expect(() => new PaymentGatewayClient({ apiKey: API_KEY, environment: 'production' as any })).toThrow(
+        "Unknown environment 'production'"
+      );
+    });
+
     it('should accept custom signer', () => {
       const customSigner = { sign: (body: string) => 'custom-signature' };
       const client = new PaymentGatewayClient({

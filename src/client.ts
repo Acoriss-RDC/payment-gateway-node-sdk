@@ -30,6 +30,9 @@ export class PaymentGatewayClient {
   constructor(config: ClientConfig) {
     const environment: Environment = config.environment ?? 'sandbox';
     const baseURL = config.baseURL ?? BASE_URLS[environment];
+    if (!baseURL) {
+      throw new Error(`Unknown environment '${environment}'. Use 'sandbox' or 'live'.`);
+    }
 
     this.apiKey = config.apiKey;
     this.signer = config.signer ?? (config.apiSecret ? new HmacSha256Signer(config.apiSecret) : undefined);
