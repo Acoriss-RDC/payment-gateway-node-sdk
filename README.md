@@ -217,3 +217,10 @@ The project uses Jest with ts-jest for testing. Tests are located in `src/__test
 - **types.test.ts**: TypeScript type definitions and interfaces
 
 Coverage threshold is set to 80% for branches, functions, lines, and statements.
+
+### Releasing
+
+1. Update `version` in `package.json` and `CHANGELOG.md`, then merge to `main`.
+2. Publish a GitHub release whose tag is that version, for example `0.2.0`. GitHub Actions then publishes it to npm.
+
+npm accepts the release through [trusted publishing](https://docs.npmjs.com/trusted-publishers), set up in the package settings on npmjs.com for the workflow `publish.yml`.
