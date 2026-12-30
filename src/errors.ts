@@ -22,4 +22,10 @@ export class APIError<T = unknown> extends Error {
     this.data = opts.data;
     this.headers = opts.headers;
   }
+
+  /** Seconds to wait before retrying, from the Retry-After header (sent with 429). */
+  get retryAfter(): number | undefined {
+    const value = Object.entries(this.headers ?? {}).find(([name]) => name.toLowerCase() === 'retry-after')?.[1];
+    return /^\d+$/.test(String(value)) ? Number(value) : undefined;
+  }
 }

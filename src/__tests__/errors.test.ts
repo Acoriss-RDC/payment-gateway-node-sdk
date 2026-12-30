@@ -33,6 +33,17 @@ describe('APIError', () => {
   });
 });
 
+describe('retryAfter', () => {
+  it.each([
+    [{ 'retry-after': '30' }, 30],
+    [{ 'Retry-After': '5' }, 5],
+    [{ 'retry-after': 'soon' }, undefined],
+    [undefined, undefined],
+  ])('should read %j', (headers, expected) => {
+    expect(new APIError('Rate limit exceeded', { status: 429, headers: headers as any }).retryAfter).toBe(expected);
+  });
+});
+
 describe('errorMessage', () => {
   it.each([
     [{ error: 'Too Many Requests', message: 'Rate limit exceeded.' }, 'Rate limit exceeded.'],
