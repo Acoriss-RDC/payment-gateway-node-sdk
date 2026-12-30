@@ -10,6 +10,9 @@ import {
   Signer,
 } from './types';
 
+// Not imported: package.json is outside rootDir, but always ships next to dist
+const { version } = require('../package.json') as { version: string };
+
 const BASE_URLS: Record<Environment, string> = {
   sandbox: 'https://sandbox.checkout.rdcard.net/api/v1',
   live: 'https://checkout.rdcard.net/api/v1',
@@ -42,6 +45,7 @@ export class PaymentGatewayClient {
       timeout: config.timeoutMs ?? 15000,
       headers: {
         'Content-Type': 'application/json',
+        'User-Agent': `acoriss-payment-gateway-node/${version}`,
       },
     });
   }

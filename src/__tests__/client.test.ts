@@ -599,6 +599,7 @@ describe('PaymentGatewayClient', () => {
     it('should show the message of errors returned as a list', async () => {
       nock('https://sandbox.checkout.rdcard.net')
         .get('/api/v1/sessions/unknown')
+        .matchHeader('User-Agent', /^acoriss-payment-gateway-node\/\d/)
         .reply(404, [{ message: 'Session not found' }]);
 
       const client = new PaymentGatewayClient({ apiKey: API_KEY, apiSecret: API_SECRET });
