@@ -136,6 +136,10 @@ describe('Type definitions', () => {
         },
         serviceId: 'SV456',
         description: 'Premium subscription payment',
+        callbackUrl: 'https://example.com/callback',
+        cancelUrl: 'https://example.com/cancel',
+        successUrl: 'https://example.com/success',
+        transactionId: 'order_1234',
       };
 
       expect(request.amount).toBe(2500);
@@ -151,6 +155,10 @@ describe('Type definitions', () => {
           email: 'test@example.com',
           name: 'Test User',
         },
+        callbackUrl: 'https://example.com/callback',
+        cancelUrl: 'https://example.com/cancel',
+        successUrl: 'https://example.com/success',
+        transactionId: 'order_1234',
       };
 
       expect(request.amount).toBe(5000);
@@ -172,6 +180,7 @@ describe('Type definitions', () => {
           phone: '+1234567890',
         },
         createdAt: '2025-11-15T10:00:00Z',
+        serviceId: null,
       };
 
       expect(response.id).toBe('pay_123');
@@ -189,6 +198,7 @@ describe('Type definitions', () => {
         customer: {
           email: 'jane@example.com',
           name: 'Jane Smith',
+          phone: null,
         },
         createdAt: '2025-12-16T15:30:00Z',
       };

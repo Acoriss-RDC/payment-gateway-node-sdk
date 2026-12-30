@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test Node.js ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: yarn
+
+      - run: yarn install --frozen-lockfile
+        env:
+          HUSKY: 0
+
+      - run: yarn typecheck
+
+      - run: yarn test --coverage
+
+      - run: yarn build
+
+      # The built package must load and read its own version
+      - run: |
+          node -e "new (require('.').PaymentGatewayClient)({ apiKey: 'test' })"

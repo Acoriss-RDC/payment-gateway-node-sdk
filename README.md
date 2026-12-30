@@ -24,15 +24,15 @@ const client = new PaymentGatewayClient({
 });
 
 const session = await client.createSession({
-  amount: 5000,
+  amount: 5000, // 5,000 USD, not cents
   currency: 'USD',
   customer: { email: 'john@example.com', name: 'John Doe', phone: '+1234567890' },
   description: 'Payment for Order #1234',
-  serviceId: 'SV001', // Optional: categorize the payment
+  serviceId: 'your-service-id', // Optional: categorize the payment
   callbackUrl: 'https://example.com/api/callback',
   cancelUrl: 'https://example.com/cancel',
   successUrl: 'https://example.com/success',
-  transactionId: 'order_1234',
+  transactionId: 'order_1234', // unique for each session
   services: [
     { name: 'express_delivery', price: 1500, description: 'Express delivery service', quantity: 1 },
   ],
@@ -41,10 +41,12 @@ const session = await client.createSession({
 console.log('Checkout URL:', session.checkoutUrl);
 ```
 
+`transactionId` and the three URLs are required by the API. The URLs must be public: `localhost` and private addresses are rejected.
+
 ### Retrieve Payment Status
 
 ```ts
-const payment = await client.getPayment('pay_1234567890');
+const payment = await client.getPayment(session.id);
 
 console.log('Payment Status:', payment.status); // 'P' | 'S' | 'C'
 console.log('Amount:', payment.amount);
@@ -57,31 +59,41 @@ Payment status values:
 - `'S'` - Succeeded: Payment was successful
 - `'C'` - Canceled: Payment was canceled or failed
 
+The gateway's status is passed through as is, so handle unknown values as not paid.
+
+### Confirm webhooks
+
+Webhooks are not signed. When you receive one, confirm the payment with `getPayment` before fulfilling the order.
+
 ## Service Categorization
 
 You can optionally categorize payments using the `serviceId` field. The `serviceId` is obtained from your Acoriss dashboard:
 
 ```ts
 const session = await client.createSession({
-  amount: 2500,
-  currency: 'EUR',
+  amount: 25,
+  currency: 'USD',
   customer: { email: 'jane@example.com', name: 'Jane Smith' },
-  serviceId: 'SV123', // Service ID from your dashboard
+  serviceId: 'your-service-id', // From your dashboard
   description: 'Premium subscription renewal',
+  callbackUrl: 'https://example.com/api/callback',
+  cancelUrl: 'https://example.com/cancel',
+  successUrl: 'https://example.com/success',
+  transactionId: 'renewal_567',
 });
 
 // The serviceId is included in the response
-console.log('Service ID:', session.serviceId); // 'SV123'
+console.log('Service ID:', session.serviceId);
 
 // And also when retrieving the payment later
 const payment = await client.getPayment(session.id);
-console.log('Service ID:', payment.serviceId); // 'SV123'
+console.log('Service ID:', payment.serviceId);
 ```
 
 **How to get Service IDs:**
-1. Log into your Acoriss dashboard
+1. Log into your [Acoriss dashboard](https://backoffice.rdcard.net)
 2. Navigate to Services or Payment Categories
-3. Copy the Service ID (format: `SV###`) for the service you want to associate with the payment
+3. Copy the Service ID (it starts with `SV`) for the service you want to associate with the payment
 
 This allows you to categorize payments for better organization, reporting, and analysis in your dashboard.
 
@@ -134,7 +146,7 @@ Creates a new payment session.
 Retrieves payment status and details by payment ID.
 
 **Parameters:**
-- `paymentId: string` - The payment ID (e.g., 'pay_1234567890')
+- `paymentId: string` - The session ID returned by `createSession`
 - `opts?: { signatureOverride?: string }` - Optional signature override
 
 **Returns:** `Promise<RetrievePaymentResponse>` - Payment details including status, services, and customer info
@@ -145,7 +157,20 @@ See TypeScript declarations for `PaymentSessionRequest` and `PaymentSessionRespo
 
 ## Error handling
 
-Errors throw `APIError` with `status`, `data`, and `headers` from the HTTP response when available.
+Errors throw `APIError` with `status`, `data`, and `headers` from the HTTP response when available. The message includes the field at fault, for example `amount: Too small`.
+
+```ts
+import { APIError } from '@acoriss/payment-gateway';
+
+try {
+  await client.createSession(payload);
+} catch (err) {
+  if (err instanceof APIError) {
+    console.error(err.status, err.message);
+    console.error(err.retryAfter); // seconds, on 429 responses
+  }
+}
+```
 
 ## Development
 
