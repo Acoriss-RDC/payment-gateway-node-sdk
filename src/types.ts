@@ -17,7 +17,7 @@ export interface ClientConfig {
    */
   signer?: Signer;
   /**
-   * Request timeout in milliseconds (default: 15000)
+   * Request timeout in milliseconds (default: 15000, or 60000 to create a direct session)
    */
   timeoutMs?: number;
 }
@@ -39,7 +39,14 @@ export interface ServiceItem {
   quantity?: number; // default 1
 }
 
+/**
+ * redirect: the customer pays on the checkout page. direct: the mobile money prompt is
+ * sent to the customer's phone at once, without a page.
+ */
+export type SessionMode = 'redirect' | 'direct';
+
 export interface PaymentSessionRequest {
+  mode?: 'redirect'; // default
   amount: number; // in currency units: 5000 is 5,000 USD
   currency: string; // e.g., "USD"
   customer: CustomerInfo;
@@ -55,6 +62,39 @@ export interface PaymentSessionRequest {
   [key: string]: unknown;
 }
 
+export interface MobileMoney {
+  phoneNumber: string; // DR Congo only, e.g. "+243812345678"
+  /** From `getProviders()`. IDs can change: never hardcode or store them. */
+  providerId: string;
+}
+
+/** Sends the mobile money prompt to the customer's phone. The redirect URLs are optional. */
+export interface DirectSessionRequest {
+  mode: 'direct';
+  mobileMoney: MobileMoney;
+  amount: number; // in currency units: 5000 is 5,000 USD
+  currency: string; // e.g., "USD"
+  customer: CustomerInfo;
+  description?: string;
+  /** Webhook URL. It must be public: localhost and private addresses are rejected. */
+  callbackUrl: string;
+  cancelUrl?: string;
+  successUrl?: string;
+  transactionId: string; // merchant reference: unique, at most 50 characters
+  serviceId?: string; // optional service identifier to categorize payments
+  services?: ServiceItem[];
+  // Allow extra fields for forward-compatibility
+  [key: string]: unknown;
+}
+
+/** A mobile money operator available now. */
+export interface MobileMoneyProvider {
+  providerId: string;
+  providerName: string;
+  country: string;
+  image: string | null;
+}
+
 /** Customer information in API responses. */
 export interface PaymentCustomer {
   email: string | null;
@@ -64,6 +104,7 @@ export interface PaymentCustomer {
 
 export interface PaymentSessionResponse {
   id: string;
+  mode?: 'redirect';
   amount: number; // in currency units
   currency: string;
   description: string | null;
@@ -71,6 +112,13 @@ export interface PaymentSessionResponse {
   checkoutUrl: string;
   customer: PaymentCustomer;
   createdAt: string; // ISO
+}
+
+export interface DirectSessionResponse extends Omit<PaymentSessionResponse, 'mode' | 'checkoutUrl'> {
+  mode: 'direct';
+  /** Usually 'P': the customer still has to confirm on their phone. */
+  status: PaymentStatus | (string & {});
+  checkoutUrl: null;
 }
 
 export type PaymentStatus = 'P' | 'S' | 'C'; // P = Pending, S = Succeeded, C = Canceled
@@ -88,6 +136,7 @@ export interface PaymentService {
 
 export interface RetrievePaymentResponse {
   id: string;
+  mode?: SessionMode;
   amount: number; // in currency units
   currency: string; // ISO 4217
   description: string | null;
@@ -97,6 +146,6 @@ export interface RetrievePaymentResponse {
   createdAt: string; // ISO date string
   expired: boolean;
   services: PaymentService[];
-  /** Usually 'P', 'S' or 'C'. Other gateway codes are passed through: treat them as not paid. */
+  /** Usually 'P', 'S' or 'C', or 'F' for a refused direct payment. Other gateway codes are passed through: treat them as not paid. */
   status: PaymentStatus | (string & {});
 }

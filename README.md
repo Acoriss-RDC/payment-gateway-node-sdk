@@ -43,6 +43,36 @@ console.log('Checkout URL:', session.checkoutUrl);
 
 `transactionId` and the three URLs are required by the API. The URLs must be public: `localhost` and private addresses are rejected.
 
+### Direct mobile money (no checkout page)
+
+Send the confirmation prompt straight to the customer's phone. Let the customer pick an operator first:
+
+```ts
+const providers = await client.getProviders();
+// [{ providerId, providerName, country, image }]
+
+const session = await client.createSession({
+  mode: 'direct',
+  mobileMoney: { phoneNumber: '+243812345678', providerId: chosenProviderId },
+  amount: 10,
+  currency: 'USD',
+  customer: { email: 'john@example.com', name: 'John Doe' },
+  callbackUrl: 'https://example.com/api/callback',
+  transactionId: 'order_1235',
+});
+
+console.log(session.status); // 'P': waiting for the customer to confirm
+```
+
+- Provider IDs can change: call `getProviders` each time, never hardcode or store them.
+- Only DR Congo numbers (+243) are accepted.
+- `cancelUrl` and `successUrl` are optional, and `checkoutUrl` is `null`.
+- The result arrives by webhook. You can also call `getPayment(session.id)`.
+- 400: a field is wrong and nothing was saved. Fix it and reuse the `transactionId`.
+- 429: more than 3 prompts to the same number in a minute.
+- 502 with a `sessionId` in `err.data[0]`: the payment was refused. Retry with a new `transactionId`.
+- If the call times out, the prompt may have been sent. Wait for the webhook before charging again.
+
 ### Retrieve Payment Status
 
 ```ts
@@ -58,6 +88,7 @@ Payment status values:
 - `'P'` - Pending: Payment is awaiting completion
 - `'S'` - Succeeded: Payment was successful
 - `'C'` - Canceled: Payment was canceled or failed
+- `'F'` - Failed: The gateway refused a direct payment
 
 The gateway's status is passed through as is, so handle unknown values as not paid.
 
@@ -125,7 +156,7 @@ client.createSession(payload, { signatureOverride: 'precomputed-signature' });
 - signer?: { sign(body: string): string } (optional; custom signer)
 - environment?: 'sandbox' | 'live' (default: sandbox)
 - baseURL?: string (optional override of base URL)
-- timeoutMs?: number (default: 15000)
+- timeoutMs?: number (default: 15000, or 60000 to create a direct session)
 
 ## API
 
@@ -139,7 +170,7 @@ Creates a new payment session.
 - `payload: PaymentSessionRequest` - Session details (amount, currency, customer, etc.)
 - `opts?: { signatureOverride?: string }` - Optional signature override
 
-**Returns:** `Promise<PaymentSessionResponse>` - Session details with checkout URL
+**Returns:** `Promise<PaymentSessionResponse>` - Session details with checkout URL, or `Promise<DirectSessionResponse>` with `mode: 'direct'`
 
 #### `getPayment(paymentId, opts?)`
 
@@ -150,6 +181,12 @@ Retrieves payment status and details by payment ID.
 - `opts?: { signatureOverride?: string }` - Optional signature override
 
 **Returns:** `Promise<RetrievePaymentResponse>` - Payment details including status, services, and customer info
+
+#### `getProviders(opts?)`
+
+Lists the mobile money operators available now, for direct sessions.
+
+**Returns:** `Promise<MobileMoneyProvider[]>`
 
 ## Types
 
