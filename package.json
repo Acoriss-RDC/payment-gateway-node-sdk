@@ -37,10 +37,10 @@
   ],
   "author": "Acoriss",
   "dependencies": {
-    "axios": "^1.7.7"
+    "axios": "^1.22.0"
   },
   "resolutions": {
-    "js-yaml": "^4.1.1"
+    "js-yaml": "^4.3.2"
   },
   "devDependencies": {
     "@types/jest": "29",
