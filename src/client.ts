@@ -70,7 +70,7 @@ export class PaymentGatewayClient {
     const headers = this.authHeaders(paymentId, opts?.signatureOverride);
 
     try {
-      const res = await this.http.get<RetrievePaymentResponse>(`/sessions/${paymentId}`, { headers });
+      const res = await this.http.get<RetrievePaymentResponse>(`/sessions/${encodeURIComponent(paymentId)}`, { headers });
       return res.data;
     } catch (err) {
       throw toAPIError(err);

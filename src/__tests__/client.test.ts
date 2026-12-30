@@ -587,6 +587,15 @@ describe('PaymentGatewayClient', () => {
       expect(result.expired).toBe(true);
     });
 
+    it('should escape the payment ID in the URL', async () => {
+      const adapter = jest.fn().mockResolvedValue({ data: {}, status: 200 });
+      const client = new PaymentGatewayClient({ apiKey: API_KEY, apiSecret: API_SECRET });
+      (client as any).http.defaults.adapter = adapter;
+
+      await client.getPayment('a/../b?x');
+      expect(adapter.mock.calls[0][0].url).toBe('/sessions/a%2F..%2Fb%3Fx');
+    });
+
     it('should show the message of errors returned as a list', async () => {
       nock('https://sandbox.checkout.rdcard.net')
         .get('/api/v1/sessions/unknown')
