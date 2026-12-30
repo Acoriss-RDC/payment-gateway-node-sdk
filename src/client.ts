@@ -1,6 +1,6 @@
-import axios, { AxiosInstance, AxiosError } from 'axios';
+import axios, { AxiosInstance } from 'axios';
 import * as crypto from 'crypto';
-import { APIError } from './errors';
+import { APIError, errorMessage } from './errors';
 import {
   ClientConfig,
   Environment,
@@ -25,7 +25,6 @@ class HmacSha256Signer implements Signer {
 export class PaymentGatewayClient {
   private readonly http: AxiosInstance;
   private readonly apiKey: string;
-  private readonly apiSecret?: string;
   private readonly signer?: Signer;
 
   constructor(config: ClientConfig) {
@@ -33,7 +32,6 @@ export class PaymentGatewayClient {
     const baseURL = config.baseURL ?? BASE_URLS[environment];
 
     this.apiKey = config.apiKey;
-    this.apiSecret = config.apiSecret;
     this.signer = config.signer ?? (config.apiSecret ? new HmacSha256Signer(config.apiSecret) : undefined);
 
     this.http = axios.create({
@@ -47,84 +45,57 @@ export class PaymentGatewayClient {
 
   /**
    * Creates a payment session.
-   * Computes X-SIGNATURE using HMAC-SHA256(apiSecret, apiSecret) or custom signer.
+   * X-SIGNATURE is HMAC-SHA256(request body, apiSecret), or comes from the custom signer.
    */
   async createSession(payload: PaymentSessionRequest, opts?: { signatureOverride?: string }): Promise<PaymentSessionResponse> {
     const rawBody = JSON.stringify(payload);
-    const timestamp = Math.floor(Date.now() / 1000).toString();
-
-    let signature: string;
-    if (opts?.signatureOverride) {
-      signature = opts.signatureOverride;
-    } else if (this.signer) {
-      signature = this.signer.sign(rawBody);
-    } else {
-      throw new Error(
-        'No signature available. Provide apiSecret at client init, a custom signer, or pass signatureOverride.'
-      );
-    }
+    const headers = this.authHeaders(rawBody, opts?.signatureOverride);
 
     try {
-      const res = await this.http.post<PaymentSessionResponse>('/sessions', rawBody, {
-        headers: {
-          'X-API-KEY': this.apiKey,
-          'X-SIGNATURE': signature,
-          'X-TIMESTAMP': timestamp,
-        },
-      });
+      const res = await this.http.post<PaymentSessionResponse>('/sessions', rawBody, { headers });
       return res.data;
     } catch (err) {
-      if (axios.isAxiosError(err)) {
-        const e = err as AxiosError<any>;
-        const message = e.response?.data?.message || e.message || 'Request failed';
-        throw new APIError(message, {
-          status: e.response?.status,
-          data: e.response?.data,
-          headers: e.response?.headers as any,
-        });
-      }
-      throw err;
+      throw toAPIError(err);
     }
   }
 
   /**
    * Retrieves a payment session by ID.
-   * Computes X-SIGNATURE using HMAC-SHA256(apiSecret, apiSecret) or custom signer.
+   * X-SIGNATURE is HMAC-SHA256(paymentId, apiSecret), or comes from the custom signer.
    */
   async getPayment(paymentId: string, opts?: { signatureOverride?: string }): Promise<RetrievePaymentResponse> {
-    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const headers = this.authHeaders(paymentId, opts?.signatureOverride);
 
-    let signature: string;
-    if (opts?.signatureOverride) {
-      signature = opts.signatureOverride;
-    } else if (this.signer) {
-      signature = this.signer.sign(paymentId);
-    } else {
+    try {
+      const res = await this.http.get<RetrievePaymentResponse>(`/sessions/${paymentId}`, { headers });
+      return res.data;
+    } catch (err) {
+      throw toAPIError(err);
+    }
+  }
+
+  private authHeaders(data: string, signatureOverride?: string): Record<string, string> {
+    const signature = signatureOverride || this.signer?.sign(data);
+    if (signature === undefined) {
       throw new Error(
         'No signature available. Provide apiSecret at client init, a custom signer, or pass signatureOverride.'
       );
     }
 
-    try {
-      const res = await this.http.get<RetrievePaymentResponse>(`/sessions/${paymentId}`, {
-        headers: {
-          'X-API-KEY': this.apiKey,
-          'X-SIGNATURE': signature,
-          'X-TIMESTAMP': timestamp,
-        },
-      });
-      return res.data;
-    } catch (err) {
-      if (axios.isAxiosError(err)) {
-        const e = err as AxiosError<any>;
-        const message = e.response?.data?.message || e.message || 'Request failed';
-        throw new APIError(message, {
-          status: e.response?.status,
-          data: e.response?.data,
-          headers: e.response?.headers as any,
-        });
-      }
-      throw err;
-    }
+    return {
+      'X-API-KEY': this.apiKey,
+      'X-SIGNATURE': signature,
+      'X-TIMESTAMP': Math.floor(Date.now() / 1000).toString(),
+    };
   }
+}
+
+function toAPIError(err: unknown): unknown {
+  if (!axios.isAxiosError(err)) return err;
+
+  return new APIError(errorMessage(err.response?.data) || err.message || 'Request failed', {
+    status: err.response?.status,
+    data: err.response?.data,
+    headers: err.response?.headers as Record<string, string | string[]> | undefined,
+  });
 }

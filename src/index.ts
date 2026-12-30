@@ -1,3 +1,3 @@
 export * from './types';
-export * from './errors';
+export { APIError } from './errors';
 export * from './client';

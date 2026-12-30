@@ -581,6 +581,19 @@ describe('PaymentGatewayClient', () => {
       expect(result.expired).toBe(true);
     });
 
+    it('should show the message of errors returned as a list', async () => {
+      nock('https://sandbox.checkout.rdcard.net')
+        .get('/api/v1/sessions/unknown')
+        .reply(404, [{ message: 'Session not found' }]);
+
+      const client = new PaymentGatewayClient({ apiKey: API_KEY, apiSecret: API_SECRET });
+      await expect(client.getPayment('unknown')).rejects.toMatchObject({
+        name: 'APIError',
+        status: 404,
+        message: 'Session not found',
+      });
+    });
+
     it('should handle 404 error when payment not found', async () => {
       const paymentId = 'pay_not_found';
 

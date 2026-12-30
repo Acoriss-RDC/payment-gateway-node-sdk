@@ -1,4 +1,4 @@
-import { APIError } from '../errors';
+import { APIError, errorMessage } from '../errors';
 
 describe('APIError', () => {
   it('should create error with message only', () => {
@@ -30,5 +30,26 @@ describe('APIError', () => {
     const error = new APIError('Test');
     expect(error instanceof Error).toBe(true);
     expect(error instanceof APIError).toBe(true);
+  });
+});
+
+describe('errorMessage', () => {
+  it.each([
+    [{ error: 'Too Many Requests', message: 'Rate limit exceeded.' }, 'Rate limit exceeded.'],
+    [[{ message: 'Session not found' }], 'Session not found'],
+    [
+      [
+        { path: ['amount'], message: 'Too small' },
+        { path: ['services', 0, 'name'], message: 'Required' },
+      ],
+      'amount: Too small; services.0.name: Required',
+    ],
+    [[], undefined],
+    [[null, 'unexpected'], undefined],
+    [{ message: null }, undefined],
+    ['<html>Bad gateway</html>', undefined],
+    [undefined, undefined],
+  ])('should read %j', (body, expected) => {
+    expect(errorMessage(body)).toBe(expected);
   });
 });
